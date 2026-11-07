@@ -9,6 +9,7 @@ import mysql from 'mysql2/promise'
 import bcrypt from 'bcryptjs'
 import nodemailer from 'nodemailer'
 import cors from 'cors'
+import { registerAssistant } from './assistant.js'
 
 const DB_NAME = process.env.DB_NAME || 'padalcreate'
 const PORT = process.env.PORT || 5000
@@ -113,7 +114,18 @@ async function initDb() {
   await conn.end()
 
   // dateStrings: DATE/TIME columns come back as plain strings ('2026-10-14', '19:00:00')
-  const pool = mysql.createPool({ ...dbConfig, database: DB_NAME, connectionLimit: 10, dateStrings: true })
+  // Online MySQL drops connections that sit idle; keep them alive, close idle ones after a minute,
+  // and run a query once more if its connection was already dropped (ECONNRESET)
+  const pool = mysql.createPool({ ...dbConfig, database: DB_NAME, connectionLimit: 10, dateStrings: true,
+    enableKeepAlive: true, keepAliveInitialDelay: 10000, maxIdle: 2, idleTimeout: 60000 })
+  const DROPPED = ['ECONNRESET', 'PROTOCOL_CONNECTION_LOST', 'EPIPE', 'ETIMEDOUT']
+  const query = pool.query.bind(pool)
+  pool.query = async (...args) => {
+    try { return await query(...args) } catch (err) {
+      if (!DROPPED.includes(err.code)) throw err
+      return query(...args)
+    }
+  }
   // Signup accounts are stored in the `padalcreate` table
   await pool.query(`
     CREATE TABLE IF NOT EXISTS padalcreate (
@@ -2247,6 +2259,8 @@ app.delete('/api/admin/slots/:id', async (req, res) => {
   await pool.query('DELETE FROM slot WHERE id = ?', [req.params.id])
   res.json({ ok: true })
 })
+
+registerAssistant(app, { pool, isAdmin, slotToBooking, toVoucher, voucherInvalid, voucherOptions })
 
 // Health check (Render → Settings → Health Check Path: /api/health)
 app.get('/api/health', async (req, res) => {

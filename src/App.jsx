@@ -20,6 +20,7 @@ import AdminLedger from './pages/AdminLedger'
 import AdminProfitLoss from './pages/AdminProfitLoss'
 import AdminVouchers from './pages/AdminVouchers'
 import AdminMembers from './pages/AdminMembers'
+import AdminAssistant from './pages/AdminAssistant'
 import Complaints from './pages/Complaints'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/admin/profit-loss" element={<AdminProfitLoss />} />
           <Route path="/admin/vouchers" element={<AdminVouchers />} />
           <Route path="/admin/members" element={<AdminMembers />} />
+          <Route path="/admin/assistant" element={<AdminAssistant />} />
         </Route>
       </Routes>
     </BrowserRouter>

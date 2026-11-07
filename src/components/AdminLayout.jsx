@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, CalendarDays, Grid2x2, LogOut, ChevronRight, Trophy, CalendarRange, BarChart3, House, BookOpenText, TrendingUp, Receipt, Users } from 'lucide-react'
+import { LayoutDashboard, CalendarDays, Grid2x2, LogOut, ChevronRight, Trophy, CalendarRange, BarChart3, House, BookOpenText, TrendingUp, Receipt, Users, Bot } from 'lucide-react'
 import { adminLogout, getCourts, adminCountsApi } from '../store'
 
 // Small count bubble on a sidebar link (hidden when 0)
@@ -62,6 +62,7 @@ export default function AdminLayout() {
     { to: '/admin/ledger', label: 'Ledger', icon: BookOpenText },
     { to: '/admin/vouchers', label: 'Vouchers', icon: Receipt },
     { to: '/admin/profit-loss', label: 'Profit & Loss', short: 'P&L', icon: TrendingUp },
+    { to: '/admin/assistant', label: 'Assistant', icon: Bot },
     // Back to the public booking site
     { to: '/book', label: 'Booking Home Page', short: 'Home', icon: House, divider: true },
   ]

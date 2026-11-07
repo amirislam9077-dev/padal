@@ -305,6 +305,9 @@ export const adminMemberDuesApi = (id, dues) => apiRequest(`/api/admin/members/$
 export const adminMemberSuspendApi = (id, suspended) => apiRequest(`/api/admin/members/${id}/suspend`, { method: 'PUT', body: { suspended }, headers: adminHeaders() })
 // Approve, reject or un-approve a sign-up ('approved' | 'rejected' | 'pending'); approve / reject email the member
 export const adminMemberStatusApi = (id, status) => refreshCounts(apiRequest(`/api/admin/members/${id}/status`, { method: 'POST', body: { status }, headers: adminHeaders() }))
+// Admin assistant: the API key stays on the server; drafts are saved only through the admin's Confirm
+export const adminAssistantStatusApi = () => apiRequest('/api/admin/assistant/status', { headers: adminHeaders() })
+export const adminAssistantApi = (message, history) => apiRequest('/api/admin/assistant', { method: 'POST', body: { message, history }, headers: adminHeaders() })
 export const adminVouchersApi = () => apiRequest('/api/admin/vouchers', { headers: adminHeaders() })
 export const adminSaveVoucherApi = v => v.id
   ? apiRequest(`/api/admin/vouchers/${v.id}`, { method: 'PUT', body: v, headers: adminHeaders() })
