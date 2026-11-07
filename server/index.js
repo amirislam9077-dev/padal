@@ -115,14 +115,16 @@ async function initDb() {
 
   // dateStrings: DATE/TIME columns come back as plain strings ('2026-10-14', '19:00:00')
   // Online MySQL drops connections that sit idle; keep them alive, close idle ones after a minute,
-  // and run a query once more if its connection was already dropped (ECONNRESET)
+  // and run a query once more if its connection was already dropped (ECONNRESET) or the
+  // database's address couldn't be looked up for a moment (EAI_AGAIN, tried again after a second)
   const pool = mysql.createPool({ ...dbConfig, database: DB_NAME, connectionLimit: 10, dateStrings: true,
     enableKeepAlive: true, keepAliveInitialDelay: 10000, maxIdle: 2, idleTimeout: 60000 })
   const DROPPED = ['ECONNRESET', 'PROTOCOL_CONNECTION_LOST', 'EPIPE', 'ETIMEDOUT']
   const query = pool.query.bind(pool)
   pool.query = async (...args) => {
     try { return await query(...args) } catch (err) {
-      if (!DROPPED.includes(err.code)) throw err
+      if (err.code === 'EAI_AGAIN') await new Promise(done => setTimeout(done, 1000))
+      else if (!DROPPED.includes(err.code)) throw err
       return query(...args)
     }
   }
@@ -827,7 +829,9 @@ const kidsFreeHours = (start, hours) => {
   for (let h = start; h < start + hours; h++) if (h >= KIDS_FREE_FROM && h < KIDS_FREE_TO) n++
   return n
 }
-// Admin panel login — set in .env (ADMIN_EMAIL can list several emails, comma-separated)
+// Admin panel login — set in .env. ADMIN_USER is the login ID; without it, the ADMIN_EMAIL address(es) are used.
+// ADMIN_EMAIL (can list several, comma-separated) also receives the new sign-up emails, so it stays a real address.
+const ADMIN_USER = String(process.env.ADMIN_USER || '').trim().toLowerCase()
 const ADMIN_EMAILS = String(process.env.ADMIN_EMAIL || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
 const ADMIN_EMAIL = ADMIN_EMAILS.join(',')
 
@@ -1745,16 +1749,39 @@ app.delete('/api/admin/events/:id', async (req, res) => {
 
 // ── Admin ──
 // Body: { email, password }
+// After 5 wrong tries in a row the admin login closes for 15 minutes, even for the right password,
+// so a password can't be guessed by trying many. Counted for the whole site: a per-address count could be
+// dodged by changing the address. A server restart or a correct login clears it.
+const ADMIN_LOGIN_MAX_TRIES = 5
+const ADMIN_LOGIN_LOCK_MS = 15 * 60 * 1000
+const adminLogin = { wrong: 0, lockedUntil: 0 }
+
 app.post('/api/admin/login', (req, res) => {
-  if (!ADMIN_EMAILS.length || !ADMIN_PASSWORD) return res.status(500).json({ error: 'Admin login is not set up (ADMIN_EMAIL / ADMIN_PASSWORD in .env).' })
+  const lockedFor = adminLogin.lockedUntil - Date.now()
+  if (lockedFor > 0) {
+    const minutes = Math.ceil(lockedFor / 60000)
+    return res.status(429).json({ error: `Too many wrong tries. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, locked: true })
+  }
+  const logins = ADMIN_USER ? [ADMIN_USER] : ADMIN_EMAILS
+  if (!logins.length || !ADMIN_PASSWORD) return res.status(500).json({ error: 'Admin login is not set up (ADMIN_USER / ADMIN_PASSWORD in .env).' })
   const same = (a, b) => {
     const x = Buffer.from(String(a)), y = Buffer.from(String(b))
     return x.length === y.length && crypto.timingSafeEqual(x, y)
   }
   const given = String(req.body?.email || '').trim().toLowerCase()
-  const emailOk = ADMIN_EMAILS.some(e => same(given, e))
+  const userOk = logins.some(l => same(given, l))
   const passOk = same(req.body?.password || '', ADMIN_PASSWORD)
-  if (!emailOk || !passOk) return res.status(401).json({ error: 'Incorrect email or password. Please try again.' })
+  if (!userOk || !passOk) {
+    adminLogin.wrong++
+    if (adminLogin.wrong >= ADMIN_LOGIN_MAX_TRIES) {
+      adminLogin.wrong = 0
+      adminLogin.lockedUntil = Date.now() + ADMIN_LOGIN_LOCK_MS
+      return res.status(429).json({ error: 'Too many wrong tries. Please try again in 15 minutes.', locked: true })
+    }
+    const left = ADMIN_LOGIN_MAX_TRIES - adminLogin.wrong
+    return res.status(401).json({ error: `Incorrect User ID or password. ${left} ${left === 1 ? 'try' : 'tries'} left.` })
+  }
+  adminLogin.wrong = 0
   res.json({ adminToken: adminToken() })
 })
 

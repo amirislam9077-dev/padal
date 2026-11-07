@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lock, Mail, Eye, EyeOff, Shield, AlertCircle, ArrowRight } from 'lucide-react'
+import { Lock, User, Eye, EyeOff, Shield, AlertCircle, ArrowRight } from 'lucide-react'
 import { adminLoginApi } from '../store'
 
 // Same colours as the public site (home page / header)
@@ -25,7 +25,7 @@ export default function AdminLogin() {
   // Checked by the server, which returns an admin token for the admin pages
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!email.trim() || !password) { setError('Please enter the admin email and password.'); return }
+    if (!email.trim() || !password) { setError('Please enter the admin User ID and password.'); return }
     setBusy(true)
     const result = await adminLoginApi(email.trim(), password)
     setBusy(false)
@@ -53,10 +53,10 @@ export default function AdminLogin() {
         <form onSubmit={handleSubmit} className="rounded-2xl p-6 space-y-4"
           style={{ background: CARD, border: `1px solid ${LINE}`, boxShadow: '0 24px 60px -20px rgba(0,0,0,0.7)' }}>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: MUTED }}>Email ID</label>
+            <label className="block text-[11px] font-bold uppercase tracking-wider mb-1.5" style={{ color: MUTED }}>User ID</label>
             <div className="relative">
-              <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED }} />
-              <input type="email" value={email} autoComplete="username" placeholder="admin@email.com"
+              <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED }} />
+              <input type="text" value={email} autoComplete="username" placeholder="Enter User ID"
                 onChange={e => { setEmail(e.target.value); setError('') }} style={field} />
             </div>
           </div>
