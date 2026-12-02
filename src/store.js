@@ -344,9 +344,11 @@ export async function searchMembersApi(q, field, under18 = false) {
     const res = await fetch(`${BACKEND_URL}/api/members/search?field=${field}&q=${encodeURIComponent(q)}${under18 ? '&u18=1' : ''}`, {
       headers: { 'x-user-id': user.id, 'x-user-token': user.token },
     })
-    return await res.json()
+    const data = await res.json()
+    if (data.relogin) return { members: [], relogin: true, error: 'Your login has expired. Please log out and log in again.' }
+    return data
   } catch {
-    return { members: [] }
+    return { members: [], error: 'Could not load members. Please check your internet and try again.' }
   }
 }
 

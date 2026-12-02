@@ -109,6 +109,7 @@ function MemberCombo({ value, onPick, placeholder, icon, exclude, style, under18
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState('') // why the list could not load (e.g. login expired)
   const [active, setActive] = useState(0)
   const box = useRef(null)
   const listRef = useRef(null)
@@ -125,6 +126,7 @@ function MemberCombo({ value, onPick, placeholder, icon, exclude, style, under18
       const r = await searchMembersApi(q.trim(), 'name', under18)
       if (mine !== seq.current) return // a newer search is on its way
       setResults((r.members || []).filter(m => !exclude.some(p => sameMember(p, m))))
+      setFailed(r.error || '')
       setActive(0)
       setLoading(false)
     }, delay)
@@ -192,8 +194,8 @@ function MemberCombo({ value, onPick, placeholder, icon, exclude, style, under18
             {loading && !results.length ? (
               <p className="px-3 py-2.5 text-xs" style={{ color: LGRAY }}>Loading members…</p>
             ) : results.length === 0 ? (
-              <p className="px-3 py-2.5 text-xs" style={{ color: LGRAY }}>
-                {query.trim() ? `No registered member matches “${query.trim()}”.` : 'No other registered members yet.'}
+              <p className="px-3 py-2.5 text-xs" style={{ color: failed ? '#DC2626' : LGRAY }}>
+                {failed || (query.trim() ? `No registered member matches “${query.trim()}”.` : 'No other registered members yet.')}
               </p>
             ) : results.map((m, i) => (
               <button key={m.id} type="button" role="option" data-i={i} aria-selected={i === active}
@@ -221,6 +223,7 @@ function MemberCombo({ value, onPick, placeholder, icon, exclude, style, under18
 function MemberSearchInput({ value, onChange, onPick, field, placeholder, icon, exclude, style, under18 }) {
   const [results, setResults] = useState([])
   const [open, setOpen] = useState(false)
+  const [failed, setFailed] = useState('') // why the list could not load (e.g. login expired)
   const [active, setActive] = useState(0)
   const timer = useRef(null)
   const seq = useRef(0)
@@ -234,6 +237,7 @@ function MemberSearchInput({ value, onChange, onPick, field, placeholder, icon, 
       const r = await searchMembersApi(v.trim(), field, under18)
       if (mine !== seq.current) return // a newer search is on its way
       setResults((r.members || []).filter(m => !exclude.some(p => sameMember(p, m))))
+      setFailed(r.error || '')
       setActive(0)
       setOpen(true)
     }, delay)
@@ -274,8 +278,8 @@ function MemberSearchInput({ value, onChange, onPick, field, placeholder, icon, 
           style={{ top: '100%', background: 'white', border: `1px solid ${BORDER}`, boxShadow: '0 12px 28px rgba(27,46,75,0.18)' }}
           role="listbox">
           {results.length === 0 ? (
-            <p className="px-3 py-2.5 text-xs" style={{ color: LGRAY }}>
-              {value.trim() ? `No registered member matches “${value.trim()}”.` : 'No other registered members yet.'}
+            <p className="px-3 py-2.5 text-xs" style={{ color: failed ? '#DC2626' : LGRAY }}>
+              {failed || (value.trim() ? `No registered member matches “${value.trim()}”.` : 'No other registered members yet.')}
             </p>
           ) : (
             <div className="max-h-52 overflow-y-auto py-1">
